@@ -1,0 +1,48 @@
+name: Network demo
+
+on:
+  pull_request:
+    paths: ['web/**', 'assets/openprism.png', '.github/workflows/demo.yml']
+  push:
+    branches: [main]
+    paths: ['web/**', 'assets/openprism.png', '.github/workflows/demo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - if: github.ref == 'refs/heads/main' && github.repository == 'luworks/openprism'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.repository == 'luworks/openprism'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: pages

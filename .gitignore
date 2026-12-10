@@ -2,3 +2,6 @@
 /.openprism/
 /.env
 /.env.*
+
+/web/node_modules/
+/web/dist/

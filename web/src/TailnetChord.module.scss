@@ -1,0 +1,611 @@
+.root {
+  --amber: var(--quota-medium-color);
+  --ribbon-fill: 0.34;
+  --ribbon-stroke: 0.85;
+  --node-fleet: color-mix(in srgb, var(--text-primary) 80%, var(--bg-primary));
+  --node-other: var(--text-quaternary);
+  container-type: inline-size;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+:global([data-theme='dark']) .root {
+  --ribbon-fill: 0.3;
+  --ribbon-stroke: 0.8;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.card {
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+
+.empty {
+  margin-top: 16px;
+  padding: 24px 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.chordCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 16px 0;
+
+  h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+}
+
+.headText {
+  min-width: 0;
+}
+
+.sub {
+  margin-top: 2px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.filter {
+  display: flex;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-quinary);
+  overflow: hidden;
+
+  button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 4px 10px;
+    border: 0;
+    border-right: 1px solid var(--border-color);
+    background: none;
+    color: var(--text-tertiary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  button:last-child {
+    border-right: 0;
+  }
+
+  button:hover,
+  button:focus-visible {
+    color: var(--text-primary);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--text-tertiary);
+    outline-offset: -2px;
+  }
+
+  button span {
+    color: var(--text-quaternary);
+    font-size: 11px;
+  }
+
+  .filterOn {
+    background: var(--bg-selected);
+    color: var(--text-primary);
+  }
+}
+
+.scroll {
+  flex: 1;
+  overflow-x: auto;
+}
+
+.stage {
+  position: relative;
+  min-width: 600px;
+  margin: 0 auto;
+}
+
+.chord {
+  display: block;
+  width: 100%;
+  height: auto;
+
+  text {
+    font-family: inherit;
+    fill: var(--text-secondary);
+  }
+}
+
+.band {
+  fill: var(--bg-tertiary);
+}
+
+.chord .bandText {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  fill: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.rib {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.2s;
+
+  .shape {
+    stroke-width: 1;
+    fill-opacity: var(--ribbon-fill);
+    stroke-opacity: var(--ribbon-stroke);
+    transition: fill-opacity 0.2s;
+  }
+
+  .hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 9;
+  }
+
+  &.direct .shape {
+    fill: var(--success-color);
+    stroke: var(--success-color);
+  }
+
+  &.relay .shape {
+    fill: var(--amber);
+    stroke: var(--amber);
+    fill-opacity: calc(var(--ribbon-fill) + 0.22);
+    stroke-opacity: 1;
+  }
+
+  &.bad .shape {
+    fill: var(--error-color);
+    stroke: var(--error-color);
+    fill-opacity: calc(var(--ribbon-fill) + 0.22);
+    stroke-opacity: 1;
+  }
+
+  &.hair .shape {
+    fill-opacity: 0.2;
+    stroke-opacity: 0.42;
+  }
+
+  &.hair.relay .shape,
+  &.hair.bad .shape {
+    stroke-opacity: 0.95;
+    stroke-dasharray: 3 3;
+  }
+
+  &:hover .shape,
+  &:focus-visible .shape,
+  &.sel .shape {
+    stroke-opacity: 1;
+    stroke-width: 1.6;
+  }
+
+  &:focus-visible .hit {
+    stroke: color-mix(in srgb, var(--text-primary) 20%, transparent);
+  }
+}
+
+.flow {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+  stroke-dasharray: 0.1 11;
+  opacity: 0.9;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  animation: flow 1.6s linear infinite;
+}
+
+:global([data-theme='dark']) .flow {
+  opacity: 0.55;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -11.1;
+  }
+}
+
+.seg {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.2s;
+
+  .arc {
+    fill: var(--node-other);
+  }
+
+  &.fleet .arc {
+    fill: var(--node-fleet);
+  }
+
+  &.off .arc,
+  &.idle .arc {
+    fill: none;
+    stroke: var(--node-other);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+  }
+
+  .hit {
+    fill: transparent;
+  }
+
+  text {
+    font-size: 11.5px;
+  }
+
+  &.fleet text {
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--text-primary);
+  }
+
+  &.quiet text {
+    fill: var(--text-tertiary);
+  }
+
+  &.off text {
+    fill: var(--text-quaternary);
+  }
+
+  .value {
+    font-size: 11px;
+    font-weight: 400;
+    fill: var(--text-tertiary);
+  }
+
+  .flag {
+    font-size: 10px;
+    font-weight: 500;
+    fill: var(--amber-text);
+  }
+
+  &.off .flag {
+    fill: var(--text-quaternary);
+  }
+
+  &:hover text,
+  &:focus-visible text {
+    fill: var(--text-primary);
+  }
+
+  &:focus-visible .arc {
+    stroke: var(--text-primary);
+    stroke-width: 1.5;
+    stroke-dasharray: none;
+  }
+}
+
+.dotUp {
+  fill: var(--success-color);
+}
+
+.dotOff {
+  fill: none;
+  stroke: var(--status-inactive);
+  stroke-width: 1.2;
+}
+
+.focus {
+  .rib:not(.lit) {
+    opacity: 0.07;
+  }
+
+  .flow:not(.lit) {
+    opacity: 0;
+  }
+
+  .rib.lit .shape {
+    fill-opacity: calc(var(--ribbon-fill) + 0.25);
+    stroke-opacity: 1;
+  }
+
+  .seg:not(.lit) {
+    opacity: 0.32;
+  }
+}
+
+.selRing {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.disc {
+  fill: var(--bg-primary);
+  fill-opacity: 0.93;
+  stroke: var(--border-color);
+}
+
+.cRule {
+  stroke: var(--border-color);
+}
+
+.chord {
+  .cEye {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    fill: var(--text-tertiary);
+  }
+
+  .cBig {
+    font-size: 36px;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    fill: var(--text-primary);
+  }
+
+  .cDen {
+    fill: var(--text-tertiary);
+    font-weight: 500;
+  }
+
+  .cMid {
+    font-size: 12.5px;
+    font-weight: 500;
+    fill: var(--text-primary);
+  }
+
+  .cSmall {
+    font-size: 11px;
+    fill: var(--text-tertiary);
+  }
+
+  .cStrong {
+    fill: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .cName {
+    font-size: 14px;
+    font-weight: 600;
+    fill: var(--text-primary);
+  }
+
+  .cTotal {
+    font-size: 25px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    fill: var(--text-primary);
+  }
+
+  .cOk {
+    fill: var(--success-color);
+  }
+
+  .cWarn {
+    fill: var(--amber-text);
+  }
+}
+
+.pop {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  width: 30%;
+  min-width: 180px;
+  max-width: 260px;
+  max-height: 260px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
+  font-size: 12px;
+
+  button {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button:hover,
+  button:focus-visible {
+    background: var(--bg-tertiary);
+  }
+
+  button span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.popTitle {
+  padding: 3px 8px 5px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+  padding: 9px 16px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  svg {
+    flex: none;
+  }
+
+  .hint {
+    margin-left: auto;
+  }
+}
+
+.swatch {
+  width: 22px;
+  height: 8px;
+  border: 1px solid;
+  border-radius: 2px;
+
+  &.direct {
+    border-color: var(--success-color);
+    background: color-mix(in srgb, var(--success-color) 38%, transparent);
+  }
+
+  &.relay {
+    border-color: var(--amber);
+    background: color-mix(in srgb, var(--amber) 42%, transparent);
+  }
+
+  &.bad {
+    border-color: var(--error-color);
+    background: color-mix(in srgb, var(--error-color) 42%, transparent);
+  }
+}
+
+.lgFill {
+  fill: currentColor;
+  opacity: 0.55;
+}
+
+.lgArc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+.lgDots {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-dasharray: 0.1 5;
+  stroke-linecap: round;
+}
+
+.lgOff {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.tip {
+  position: fixed;
+  z-index: 50;
+  min-width: 190px;
+  max-width: 340px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
+  font-size: 12px;
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.tipTitle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tipRow {
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  white-space: nowrap;
+
+  b {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    animation: none;
+  }
+
+  .rib,
+  .rib .shape,
+  .seg,
+  .flow {
+    transition: none;
+  }
+}
+
+@container (max-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .legend .hint {
+    display: none;
+  }
+}
+
+.tipBadge {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-inactive);
+}
+
+.statusOnline {
+  background: var(--success-color);
+}
