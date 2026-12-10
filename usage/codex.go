@@ -27,6 +27,7 @@ type codexLine struct {
 		ForkedID  string  `json:"forked_from_id"`
 		ParentID  string  `json:"parent_thread_id"`
 		Model     string  `json:"model"`
+		CWD       string  `json:"cwd"`
 		Role      string  `json:"role"`
 		StartedMs float64 `json:"started_at_ms"`
 		Item      struct {
@@ -62,7 +63,7 @@ func (l codexLine) head() (string, CodexHead) {
 
 type codexReq struct {
 	start, first, last, usage float64
-	model                     string
+	model, workspace          string
 }
 
 func (r codexReq) hasOutput() bool {
@@ -102,7 +103,7 @@ func isBoundary(payloadType, role string) bool {
 func ParseCodex(r io.Reader, heads map[string]CodexHead) ([]Row, error) {
 	var rows []Row
 	seen := map[string]int{}
-	session, model, account := "", "", ""
+	var session, model, account, workspace string
 	var cur, pend codexReq
 	havePend := false
 	prevEnd := 0.0
@@ -121,6 +122,7 @@ func ParseCodex(r io.Reader, heads map[string]CodexHead) ([]Row, error) {
 		p := &l.Payload
 		switch {
 		case l.Type == "session_meta":
+			workspace = firstNonEmpty(p.CWD, workspace)
 			if id := firstNonEmpty(p.ID, p.SessionID); id != "" {
 				session = id
 			}
@@ -136,6 +138,7 @@ func ParseCodex(r io.Reader, heads map[string]CodexHead) ([]Row, error) {
 				heads[session] = head
 			}
 		case l.Type == "turn_context":
+			workspace = firstNonEmpty(p.CWD, workspace)
 			if p.Model != "" {
 				model = p.Model
 			}
@@ -144,6 +147,7 @@ func ParseCodex(r io.Reader, heads map[string]CodexHead) ([]Row, error) {
 				cur.start = prevEnd
 			}
 			cur.usage = ts
+			cur.workspace = firstNonEmpty(cur.workspace, workspace)
 			if p.Model != "" {
 				cur.model = p.Model
 			}
@@ -155,6 +159,7 @@ func ParseCodex(r io.Reader, heads map[string]CodexHead) ([]Row, error) {
 					cur.start = prevEnd
 				}
 				cur.last = ts
+				cur.workspace = firstNonEmpty(cur.workspace, workspace)
 			}
 		case p.Type == "task_started":
 			boundary(ts)
@@ -162,6 +167,7 @@ func ParseCodex(r io.Reader, heads map[string]CodexHead) ([]Row, error) {
 			if (p.Item.Type == "Reasoning" || p.Item.Type == "AgentMessage") && p.StartedMs > 0 {
 				if cur.first == 0 || p.StartedMs < cur.first {
 					cur.first = p.StartedMs
+					cur.workspace = firstNonEmpty(cur.workspace, workspace)
 				}
 			}
 		case p.Type == "token_count":
@@ -189,7 +195,8 @@ func ParseCodex(r io.Reader, heads map[string]CodexHead) ([]Row, error) {
 			m := firstNonEmpty(req.model, model, "unknown")
 			row := Row{
 				ID: id, TS: ts / 1000, App: AppCodex, Account: account, Model: m, Session: session,
-				Fresh: positive(in - read - write), CacheRead: read, CacheWrite: write,
+				Workspace: firstNonEmpty(req.workspace, workspace),
+				Fresh:     positive(in - read - write), CacheRead: read, CacheWrite: write,
 				Output: positive(last.Output), Reasoning: positive(last.Reasoning),
 			}
 			row.LatencyMs, row.FirstTokenMs = timing(req.start, req.first, req.end())

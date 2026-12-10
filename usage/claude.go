@@ -23,6 +23,7 @@ type claudeLine struct {
 	ID             string          `json:"id"`
 	Timestamp      string          `json:"timestamp"`
 	SessionID      string          `json:"sessionId"`
+	CWD            string          `json:"cwd"`
 	RequestID      string          `json:"requestId"`
 	RequestRef     string          `json:"requestRef"`
 	IsAPIError     bool            `json:"isApiErrorMessage"`
@@ -48,6 +49,7 @@ type claudeNode struct {
 type claudeReq struct {
 	key        string
 	session    string
+	workspace  string
 	model      string
 	usage      claudeUsage
 	firstTS    float64
@@ -91,17 +93,21 @@ func errorText(raw json.RawMessage) string {
 	return ""
 }
 
-var claudeNeedles = [][]byte{[]byte(`"uuid"`), []byte(`"api-request"`)}
+var claudeNeedles = [][]byte{[]byte(`"uuid"`), []byte(`"api-request"`), []byte(`"cwd"`)}
 
 func ParseClaude(r io.Reader, account string) ([]Row, error) {
 	nodes := map[string]claudeNode{}
 	starts := map[string]float64{}
+	workspaces := map[string]string{}
 	reqs := map[string]*claudeReq{}
 	var errs []Row
 	err := eachLine(r, claudeNeedles, func(line []byte) {
 		var l claudeLine
 		if json.Unmarshal(line, &l) != nil {
 			return
+		}
+		if l.CWD != "" && l.SessionID != "" {
+			workspaces[l.SessionID] = l.CWD
 		}
 		ts := epochMs(l.Timestamp)
 		if l.Type == "api-request" {
@@ -126,7 +132,7 @@ func ParseClaude(r io.Reader, account string) ([]Row, error) {
 			}
 			errs = append(errs, Row{
 				ID: "cc:err:" + l.UUID, TS: ts / 1000, App: AppClaude, Account: account,
-				Model: model, Session: l.SessionID, Status: "error", Error: category(errorText(l.Error)),
+				Model: model, Session: l.SessionID, Workspace: firstNonEmpty(l.CWD, workspaces[l.SessionID]), Status: "error", Error: category(errorText(l.Error)),
 			})
 			return
 		}
@@ -141,6 +147,7 @@ func ParseClaude(r io.Reader, account string) ([]Row, error) {
 			reqs[key] = req
 		}
 		req.session = l.SessionID
+		req.workspace = firstNonEmpty(l.CWD, req.workspace, workspaces[l.SessionID])
 		req.model = m.Model
 		if m.Usage.Output >= req.usage.Output {
 			req.usage = *m.Usage
@@ -172,7 +179,7 @@ func ParseClaude(r io.Reader, account string) ([]Row, error) {
 	for _, req := range list {
 		row := Row{
 			ID: req.key, TS: req.endTS / 1000, App: AppClaude, Account: account, Model: req.model,
-			Session: req.session, Fresh: positive(req.usage.Input), CacheRead: positive(req.usage.CacheRead),
+			Session: req.session, Workspace: req.workspace, Fresh: positive(req.usage.Input), CacheRead: positive(req.usage.CacheRead),
 			CacheWrite: positive(req.usage.CacheWrite), Output: positive(req.usage.Output),
 		}
 		if req.stopped && req.firstSeen {

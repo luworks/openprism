@@ -24,6 +24,7 @@ type Row struct {
 	Account      string  `json:"account,omitempty"`
 	Model        string  `json:"model"`
 	Session      string  `json:"session,omitempty"`
+	Workspace    string  `json:"workspace,omitempty"`
 	Status       string  `json:"status,omitempty"`
 	Error        string  `json:"error,omitempty"`
 	Fresh        int64   `json:"fresh,omitempty"`
