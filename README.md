@@ -27,17 +27,17 @@ The sample produces one JSON record with 12 fresh input tokens, 32 cache-read to
 To use your own logs, install the CLI and point it at an individual session file.
 
 ```sh
-go install github.com/luworks/openprism/cmd/openprism@v0.1.0
+go install github.com/luworks/openprism/cmd/openprism@v0.2.0
 openprism -source codex -input /path/to/session.jsonl
 ```
 
 ## T3 Code and Orca
 
-Build from the current source tree to try native local log discovery.
+After installing OpenPrism, choose the ADE whose local logs you want to scan.
 
 ```sh
-go run ./cmd/openprism -ade t3code
-go run ./cmd/openprism -ade orca
+openprism -ade t3code
+openprism -ade orca
 ```
 
 | ADE | Local sources |
@@ -47,7 +47,7 @@ go run ./cmd/openprism -ade orca
 
 Both modes include the standard Codex and Claude Code homes, respect `CODEX_HOME` and `CLAUDE_CONFIG_DIR`, and deduplicate records within a scan. Use `-ade-home /path/to/ade-data` for a custom layout. Run OpenPrism on the machine where the agents write their logs.
 
-Discovery reads local JSONL transcripts and emits usage records. Shared history can include sessions started outside the ADE. This first integration covers directory discovery and usage extraction. Workspace attribution and compressed archives are outside its current scope.
+Discovery reads plain JSONL logs and gzip or Zstandard archives (`.jsonl.gz`, `.jsonl.zst`, or `.jsonl.zstd`). Codex and Claude Code usage records include an optional `workspace` field with the working directory recorded by the agent. Shared history can include sessions started outside the ADE.
 
 ## What it does
 
@@ -58,10 +58,10 @@ Discovery reads local JSONL transcripts and emits usage records. Shared history 
 | Gemini CLI | Session export (JSON or JSONL) | `gemini` |
 
 - **Read usage as JSONL.** Each record can include the model, token counts, cache usage, and timing when the source provides enough information.
-- **Work with the files you pick.** Use `-input` for a file, or omit it to pipe a log through standard input.
+- **Work with the files you pick.** Use `-input` for a file, or omit it to pipe a log through standard input. Both accept plain, gzip, and Zstandard input.
 - **Build on the same parsers.** Embed the Go package in a local dashboard, pipeline, or analysis tool.
 
-Output may include session and account identifiers from the input. Use synthetic logs and output in public issues or examples.
+Output may include workspace paths and session or account identifiers from the input. Use synthetic logs and output in public issues or examples.
 
 ## Use it in Go
 
@@ -87,4 +87,4 @@ These projects informed OpenPrism and the tools we learned from while building i
 
 ## License
 
-OpenPrism is released under the [MIT License](LICENSE). Third-party code and assets retain their original copyright and license notices.
+OpenPrism is released under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES) for the bundled Zstandard dependency.

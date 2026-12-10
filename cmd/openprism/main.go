@@ -24,7 +24,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	ade := flags.String("ade", "", "discover local session logs for t3code or orca")
 	adeHome := flags.String("ade-home", "", "override the ADE data directory")
 	source := flags.String("source", "", "session format: codex, claude-code, or gemini")
-	input := flags.String("input", "-", "session log path, or - for standard input")
+	input := flags.String("input", "-", "session log path (plain, gzip, or zstd), or - for standard input")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -71,7 +71,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		defer file.Close()
 		reader = file
 	}
-	rows, err := parse(reader)
+	session, err := sessionReader(reader, *input)
+	if err != nil {
+		return err
+	}
+	defer session.Close()
+	rows, err := parse(session)
 	if err != nil {
 		return err
 	}

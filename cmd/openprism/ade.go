@@ -143,7 +143,7 @@ func readUsageRoots(roots []logRoot) ([]usage.Row, error) {
 			if err != nil {
 				return err
 			}
-			if !entry.Type().IsRegular() || filepath.Ext(path) != ".jsonl" {
+			if !entry.Type().IsRegular() || !isSessionLog(path) {
 				return nil
 			}
 			file, err := os.Open(path)
@@ -151,17 +151,24 @@ func readUsageRoots(roots []logRoot) ([]usage.Row, error) {
 				return err
 			}
 			defer file.Close()
+			session, err := sessionReader(file, path)
+			if err != nil {
+				return err
+			}
+			defer session.Close()
 			var records []usage.Row
 			if root.app == usage.AppCodex {
-				records, err = usage.ParseCodex(file, nil)
+				records, err = usage.ParseCodex(session, nil)
 			} else {
-				records, err = usage.ParseClaude(file, "")
+				records, err = usage.ParseClaude(session, "")
 			}
 			for _, row := range records {
 				old, exists := rowsByID[row.ID]
-				if !exists || preferUsageRow(row, old) {
-					rowsByID[row.ID] = row
+				if exists && !preferUsageRow(row, old) {
+					row, old = old, row
 				}
+				row.Workspace = cmp.Or(row.Workspace, old.Workspace)
+				rowsByID[row.ID] = row
 			}
 			return err
 		})

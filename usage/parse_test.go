@@ -14,11 +14,11 @@ func i64(p *int64) int64 {
 
 func TestParseClaude(t *testing.T) {
 	log := strings.Join([]string{
-		`{"type":"user","uuid":"u1","parentUuid":null,"timestamp":"2026-12-10T10:00:00.000Z","sessionId":"s1","message":{"role":"user","content":"example prompt"}}`,
+		`{"type":"user","uuid":"u1","parentUuid":null,"timestamp":"2026-12-10T10:00:00.000Z","sessionId":"s1","cwd":"/work/example-claude","message":{"role":"user","content":"example prompt"}}`,
 		`{"type":"api-request","id":"ref1","timestamp":"2026-12-10T10:00:00.200Z"}`,
 		`{"type":"assistant","uuid":"a1","parentUuid":"u1","timestamp":"2026-12-10T10:00:01.500Z","sessionId":"s1","requestId":"r1","requestRef":"ref1","apiBlockIndex":0,"thinkingDurationMs":500,"message":{"id":"m1","model":"example-claude","stop_reason":null,"content":[{"type":"thinking","thinking":"x"}],"usage":{"input_tokens":5,"output_tokens":10,"cache_read_input_tokens":1000,"cache_creation_input_tokens":200}}}`,
 		`{"type":"assistant","uuid":"a2","parentUuid":"a1","timestamp":"2026-12-10T10:00:03.000Z","sessionId":"s1","requestId":"r1","requestRef":"ref1","apiBlockIndex":1,"message":{"id":"m1","model":"example-claude","stop_reason":"end_turn","content":[{"type":"text","text":"example output"}],"usage":{"input_tokens":5,"output_tokens":120,"cache_read_input_tokens":1000,"cache_creation_input_tokens":200}}}`,
-		`{"type":"assistant","uuid":"a3","parentUuid":"a2","timestamp":"2026-12-10T10:00:04.000Z","sessionId":"s1","requestId":"r2","apiBlockIndex":0,"message":{"id":"m2","model":"example-claude","content":[{"type":"text","text":"x"}],"usage":{"input_tokens":1,"output_tokens":3}}}`,
+		`{"type":"assistant","uuid":"a3","parentUuid":"a2","timestamp":"2026-12-10T10:00:04.000Z","sessionId":"s1","cwd":"/work/another-claude","requestId":"r2","apiBlockIndex":0,"message":{"id":"m2","model":"example-claude","content":[{"type":"text","text":"x"}],"usage":{"input_tokens":1,"output_tokens":3}}}`,
 		`{"type":"assistant","uuid":"e1","parentUuid":"a3","timestamp":"2026-12-10T10:00:05.000Z","sessionId":"s1","isApiErrorMessage":true,"error":"rate_limit","requestedModel":"example-claude","message":{"id":"x","model":"<synthetic>","content":[{"type":"text","text":"API Error"}]}}`,
 		`not json`,
 	}, "\n")
@@ -33,24 +33,24 @@ func TestParseClaude(t *testing.T) {
 	if r.ID != "cc:m1:r1" || r.Output != 120 || r.Fresh != 5 || r.CacheRead != 1000 || r.CacheWrite != 200 {
 		t.Errorf("tokens: %+v", r)
 	}
-	if r.TS != 1796896803 || r.Account != "claude-12345678" || r.Model != "example-claude" {
+	if r.TS != 1796896803 || r.Account != "claude-12345678" || r.Model != "example-claude" || r.Workspace != "/work/example-claude" {
 		t.Errorf("meta: %+v", r)
 	}
 	if i64(r.LatencyMs) != 2800 || i64(r.FirstTokenMs) != 800 {
 		t.Errorf("timing: latency=%d first=%d", i64(r.LatencyMs), i64(r.FirstTokenMs))
 	}
-	if rows[1].ID != "cc:m2:r2" || rows[1].LatencyMs != nil {
+	if rows[1].ID != "cc:m2:r2" || rows[1].LatencyMs != nil || rows[1].Workspace != "/work/another-claude" {
 		t.Errorf("unfinished request should have no timing: %+v", rows[1])
 	}
 	e := rows[2]
-	if e.ID != "cc:err:e1" || e.Status != "error" || e.Error != "rate_limit" || e.Model != "example-claude" {
+	if e.ID != "cc:err:e1" || e.Status != "error" || e.Error != "rate_limit" || e.Model != "example-claude" || e.Workspace != "/work/another-claude" {
 		t.Errorf("error row: %+v", e)
 	}
 }
 
 func TestParseCodex(t *testing.T) {
 	log := strings.Join([]string{
-		`{"timestamp":"2026-12-10T10:00:00.000Z","type":"session_meta","payload":{"id":"sess","creator_account_id":"acct-1"}}`,
+		`{"timestamp":"2026-12-10T10:00:00.000Z","type":"session_meta","payload":{"id":"sess","creator_account_id":"acct-1","cwd":"/work/example-codex"}}`,
 		`{"timestamp":"2026-12-10T10:00:00.000Z","type":"turn_context","payload":{"model":"example-codex"}}`,
 		`{"timestamp":"2026-12-10T10:00:00.000Z","type":"event_msg","payload":{"type":"task_started"}}`,
 		`{"timestamp":"2026-12-10T10:00:00.100Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"example message"}]}}`,
@@ -59,6 +59,7 @@ func TestParseCodex(t *testing.T) {
 		`{"timestamp":"2026-12-10T10:00:03.000Z","type":"response_item","payload":{"type":"custom_tool_call"}}`,
 		`{"timestamp":"2026-12-10T10:00:03.100Z","type":"token_usage_record","payload":{"model":"example-codex"}}`,
 		`{"timestamp":"2026-12-10T10:00:05.000Z","type":"response_item","payload":{"type":"custom_tool_call_output"}}`,
+		`{"timestamp":"2026-12-10T10:00:05.050Z","type":"turn_context","payload":{"cwd":"/work/another-codex"}}`,
 		`{"timestamp":"2026-12-10T10:00:05.100Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":1000,"cached_input_tokens":800,"output_tokens":50,"reasoning_output_tokens":20,"total_tokens":1050},"total_token_usage":{"total_tokens":1050}}}}`,
 		`{"timestamp":"2026-12-10T10:00:07.000Z","type":"response_item","payload":{"type":"message","role":"assistant"}}`,
 		`{"timestamp":"2026-12-10T10:00:07.100Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":1100,"cached_input_tokens":1000,"output_tokens":30,"total_tokens":1130},"total_token_usage":{"total_tokens":2180}}}}`,
@@ -76,13 +77,13 @@ func TestParseCodex(t *testing.T) {
 	if a.ID != "cx:sess:1050" || a.Fresh != 200 || a.CacheRead != 800 || a.Output != 50 || a.Reasoning != 20 {
 		t.Errorf("first: %+v", a)
 	}
-	if a.Account != "acct-1" || a.Model != "example-codex" {
+	if a.Account != "acct-1" || a.Model != "example-codex" || a.Workspace != "/work/example-codex" {
 		t.Errorf("first meta: %+v", a)
 	}
 	if i64(a.LatencyMs) != 3000 || i64(a.FirstTokenMs) != 800 {
 		t.Errorf("first timing: latency=%d first=%d", i64(a.LatencyMs), i64(a.FirstTokenMs))
 	}
-	if b.ID != "cx:sess:2180" || b.Fresh != 100 || b.TS != 1796896809 {
+	if b.ID != "cx:sess:2180" || b.Fresh != 100 || b.TS != 1796896809 || b.Workspace != "/work/another-codex" {
 		t.Errorf("second (duplicate must bump ts): %+v", b)
 	}
 	if i64(b.LatencyMs) != 2000 {
