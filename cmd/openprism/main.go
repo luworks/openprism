@@ -21,6 +21,8 @@ func main() {
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("openprism", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	ade := flags.String("ade", "", "discover local session logs for t3code or orca")
+	adeHome := flags.String("ade-home", "", "override the ADE data directory")
 	source := flags.String("source", "", "session format: codex, claude-code, or gemini")
 	input := flags.String("input", "-", "session log path, or - for standard input")
 	if err := flags.Parse(args); err != nil {
@@ -28,6 +30,24 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	}
 	if flags.NArg() != 0 {
 		return errors.New("unexpected positional arguments")
+	}
+
+	if *ade != "" {
+		if *source != "" || *input != "-" {
+			return errors.New("-ade cannot be combined with -source or -input")
+		}
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		rows, err := adeUsage(*ade, *adeHome, home, os.Getenv)
+		if err != nil {
+			return err
+		}
+		return writeUsage(stdout, rows)
+	}
+	if *adeHome != "" {
+		return errors.New("-ade-home requires -ade")
 	}
 
 	var parse func(io.Reader) ([]usage.Row, error)
@@ -55,6 +75,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	return writeUsage(stdout, rows)
+}
+
+func writeUsage(stdout io.Writer, rows []usage.Row) error {
 	out := json.NewEncoder(stdout)
 	for _, row := range rows {
 		if err := out.Encode(row); err != nil {

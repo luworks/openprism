@@ -1,9 +1,9 @@
 <div align="center">
   <img src="assets/openprism.png" width="176" height="176" alt="OpenPrism logo, a blue and violet prism splitting a signal">
   <h1>OpenPrism</h1>
-  <p><strong>Understand how your AI coding tools use tokens.</strong></p>
-  <p>Turn local session logs into usage records you can inspect, compare, and build on.</p>
-  <p><a href="#quick-start">Quick start</a> · <a href="#what-it-does">Capabilities</a> · <a href="#use-it-in-go">Go library</a> · <a href="#acknowledgments">Acknowledgments</a></p>
+  <p><strong>Local usage analytics for coding agents and agent development environments.</strong></p>
+  <p>Discover local session logs from T3 Code and Orca, or read a log directly from your terminal.</p>
+  <p><a href="#quick-start">Quick start</a> · <a href="#t3-code-and-orca">T3 Code &amp; Orca</a> · <a href="#what-it-does">Capabilities</a> · <a href="#use-it-in-go">Go library</a> · <a href="#acknowledgments">Acknowledgments</a></p>
 </div>
 
 ## Why OpenPrism?
@@ -31,6 +31,24 @@ go install github.com/luworks/openprism/cmd/openprism@v0.1.0
 openprism -source codex -input /path/to/session.jsonl
 ```
 
+## T3 Code and Orca
+
+Build from the current source tree to try native local log discovery.
+
+```sh
+go run ./cmd/openprism -ade t3code
+go run ./cmd/openprism -ade orca
+```
+
+| ADE | Local sources |
+| --- | --- |
+| [T3 Code](https://github.com/pingdotgg/t3code) | Codex and Claude Code homes configured in T3 Code provider settings |
+| [Orca](https://github.com/stablyai/orca) | Codex account homes and Claude Code profile homes under Orca's app data directory |
+
+Both modes include the standard Codex and Claude Code homes, respect `CODEX_HOME` and `CLAUDE_CONFIG_DIR`, and deduplicate records within a scan. Use `-ade-home /path/to/ade-data` for a custom layout. Run OpenPrism on the machine where the agents write their logs.
+
+Discovery reads local JSONL transcripts and emits usage records. Shared history can include sessions started outside the ADE. This first integration covers directory discovery and usage extraction. Workspace attribution and compressed archives are outside its current scope.
+
 ## What it does
 
 | Source | Input | CLI value |
@@ -49,15 +67,24 @@ Output may include session and account identifiers from the input. Use synthetic
 
 Import `github.com/luworks/openprism/usage` and call `ParseCodex`, `ParseClaude`, or `ParseGemini` with an `io.Reader`. Your application supplies the input and decides how to store or display the records.
 
-## Acknowledgments
-
-- **OpenTelemetry Collector** shows how to make collection reusable while letting each installation choose its own components and settings. That separation informs how we want OpenPrism to grow. [Distributions](https://opentelemetry.io/docs/concepts/distributions/)
-- **Home Assistant** shows how users can extend a shared core through their own configuration and local integrations. [Custom integrations](https://contributors.home-assistant.io/core/integrations/file-structure/)
-- **T3 Code** shows the value of one interface across several coding tools while using the tools people already run. [T3 Code](https://github.com/pingdotgg/t3code)
-- **OpenClaw** inspired our practice of checking project-specific private strings before publication. [Contribution guide](https://github.com/openclaw/openclaw/blob/main/CONTRIBUTING.md#local-commit-hook)
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the review step before pushing public commits.
 
-[MIT License](LICENSE)
+## Acknowledgments
+
+These projects informed OpenPrism and the tools we learned from while building it.
+
+- **CLIProxyAPI** inspired our metered API gateway architecture. [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)
+- **CLIProxyAPI Management Center** informed the panel's shell and mobile navigation. [Management Center](https://github.com/router-for-me/Cli-Proxy-API-Management-Center)
+- **CC Switch** informed the usage and session views. [CC Switch](https://github.com/farion1231/cc-switch)
+- **LiteLLM** informed the interaction design of the request detail drawer. [LiteLLM](https://github.com/BerriAI/litellm)
+- **Lucide** and **Lobe Icons** provided icon references for the panel. [Lucide](https://lucide.dev/) · [Lobe Icons](https://github.com/lobehub/lobe-icons)
+- **OpenTelemetry Collector** shows how to make collection reusable while letting each installation choose its own components and settings. That separation informs how we want OpenPrism to grow. [Distributions](https://opentelemetry.io/docs/concepts/distributions/)
+- **Home Assistant** shows how users can extend a shared core through their own configuration and local integrations. [Custom integrations](https://contributors.home-assistant.io/core/integrations/file-structure/)
+- **T3 Code** and **Orca** show how teams can run multiple agents inside one development environment. [T3 Code](https://github.com/pingdotgg/t3code) · [Orca](https://github.com/stablyai/orca)
+- **OpenClaw** inspired our practice of checking project-specific private strings before publication. [Contribution guide](https://github.com/openclaw/openclaw/blob/main/CONTRIBUTING.md#local-commit-hook)
+
+## License
+
+OpenPrism is released under the [MIT License](LICENSE). Third-party code and assets retain their original copyright and license notices.
