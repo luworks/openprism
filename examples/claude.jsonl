@@ -1,0 +1,2 @@
+{"type":"user","uuid":"example-user","sessionId":"example-session","timestamp":"2026-01-01T00:00:00Z","message":{"role":"user","content":"Example prompt"}}
+{"type":"assistant","uuid":"example-assistant","parentUuid":"example-user","sessionId":"example-session","timestamp":"2026-01-01T00:00:02Z","requestId":"example-request","message":{"id":"example-message","model":"example-claude","stop_reason":"end_turn","usage":{"input_tokens":12,"output_tokens":8,"cache_read_input_tokens":32}}}
