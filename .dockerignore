@@ -1,0 +1,9 @@
+**
+!assets/openprism.png
+!web/package.json
+!web/bun.lock
+!web/index.html
+!web/tsconfig.json
+!web/src/**
+!web/public/**
+!web/server/**
