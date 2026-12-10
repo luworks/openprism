@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+import argparse
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+PATTERNS = {
+    "credential": rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{28,}|gh[pousr]_[A-Za-z0-9_]{25,}|github_pat_[A-Za-z0-9_]{25,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b",
+    "credential URL": rb"\b(?:https?|postgres(?:ql)?|mysql|redis)://[^/\s@]+:[^/\s@]+@",
+    "personal email": rb"[\w.%+-]+@(?:gmail|googlemail|outlook|hotmail|live|msn|yahoo|icloud|me|mac|proton|protonmail|pm|qq|163|126|foxmail|sina|yandex|mail|gmx|aol|zoho)\.[a-z]{2,}\b",
+    "local path or address": rb"(?<![\w.])/(?:Users|home|data\d+tb)/[^\s/\"']+|\b[\w-]+\.ts\.net\b|\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b",
+    "personal phone": rb"(?<!\d)\(\d{3}\)\s*\d{3}-\d{4}\b",
+}
+RULES = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in PATTERNS.items()}
+PRIVATE_PATH = re.compile(rb"(?:^|/)(?:\.env(?:\.[^/]*)?|id_(?:rsa|ed25519)|[^/]+\.(?:sqlite3?|db|pem|key))$")
+PNG_HEADER = bytes.fromhex("89504e470d0a1a0a")
+PNG_CHUNKS = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"sRGB", b"gAMA", b"cHRM", b"pHYs"}
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL)
+
+
+def clean_png(data):
+    if not data.startswith(PNG_HEADER):
+        return False
+    offset = len(PNG_HEADER)
+    while offset + 12 <= len(data):
+        size, kind = struct.unpack_from(">I4s", data, offset)
+        offset += size + 12
+        if kind not in PNG_CHUNKS:
+            return False
+        if kind == b"IEND":
+            return size == 0 and offset == len(data)
+    return False
+
+
+def findings(data, literals):
+    for name, pattern in RULES.items():
+        if pattern.search(data):
+            yield name
+    if any(literal in data.lower() for literal in literals):
+        yield "blocked text"
+
+
+def scan_commit(commit, literals):
+    metadata = git("show", "-s", "--format=%an%n%ae%n%cn%n%ce%n%B", commit)
+    yield from findings(metadata, literals)
+    paths = git("diff-tree", "--root", "-m", "-r", "--no-commit-id", "--diff-filter=ACMRT",
+                "--name-only", "-z", commit).split(b"\0")
+    for path in sorted(set(paths) - {b""}):
+        yield from findings(path, literals)
+        if PRIVATE_PATH.search(path):
+            yield "private file type"
+        data = git("show", commit.encode() + b":" + path)
+        if path.startswith(b"assets/") and path.endswith(b".png") and clean_png(data):
+            continue
+        try:
+            if b"\0" in data:
+                raise ValueError
+            data.decode("utf-8")
+        except ValueError:
+            yield "binary or image metadata"
+            continue
+        yield from findings(data, literals)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--literals-file", type=Path)
+    parser.add_argument("refs", nargs="+")
+    args = parser.parse_args()
+    literals = []
+    try:
+        if args.literals_file:
+            literals = [line.strip().lower() for line in args.literals_file.read_bytes().splitlines()
+                        if line.strip()]
+        failed = False
+        for ref in args.refs:
+            if git("cat-file", "-t", ref).strip() == b"tag":
+                if any(findings(git("cat-file", "tag", ref), literals)):
+                    print("privacy: annotated tag contains blocked data", file=sys.stderr)
+                    failed = True
+        commits = git("rev-list", *args.refs).decode().splitlines()
+        for commit in commits:
+            for reason in sorted(set(scan_commit(commit, literals))):
+                print(f"privacy: {commit[:12]}: {reason}", file=sys.stderr)
+                failed = True
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        print("privacy: could not scan Git data", file=sys.stderr)
+        return 2
+    if failed:
+        return 1
+    print(f"privacy: scanned {len(commits)} commit(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
