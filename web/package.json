@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build --base ./"
+    "build": "tsc --noEmit && vite build --base ./",
+    "build:database": "tsc --noEmit && vite build --base ./ --mode database",
+    "serve": "bun server/index.ts"
   },
   "dependencies": {
     "react": "19.3.1",

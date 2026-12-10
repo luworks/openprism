@@ -1,11 +1,11 @@
-name: Network demo
+name: Demo
 
 on:
   pull_request:
-    paths: ['web/**', 'assets/openprism.png', '.github/workflows/demo.yml']
+    paths: ['web/**', 'assets/openprism.png', '.github/workflows/demo.yml', 'Dockerfile', '.dockerignore', 'compose.yaml', 'scripts/check-demo.ts']
   push:
     branches: [main]
-    paths: ['web/**', 'assets/openprism.png', '.github/workflows/demo.yml']
+    paths: ['web/**', 'assets/openprism.png', '.github/workflows/demo.yml', 'Dockerfile', '.dockerignore', 'compose.yaml', 'scripts/check-demo.ts']
   workflow_dispatch:
 
 permissions:
@@ -30,9 +30,23 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: docker compose --profile postgres up --build --wait --wait-timeout 90
+      - run: bun scripts/check-demo.ts sqlite http://127.0.0.1:8080
+      - run: bun scripts/check-demo.ts postgres http://127.0.0.1:8081
+      - if: failure()
+        run: docker compose --profile postgres logs
   deploy:
     if: github.ref == 'refs/heads/main' && github.repository == 'luworks/openprism'
-    needs: build
+    needs: [build, docker]
     runs-on: ubuntu-latest
     permissions:
       pages: write

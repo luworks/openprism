@@ -1,0 +1,41 @@
+services:
+  demo: &demo
+    build: .
+    ports:
+      - "127.0.0.1:${OPENPRISM_PORT:-8080}:8080"
+    volumes:
+      - demo-sqlite:/demo-data
+    healthcheck:
+      test: ["CMD", "bun", "-e", "if (!(await fetch('http://127.0.0.1:8080/api/health')).ok) process.exit(1)"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  demo-postgres:
+    <<: *demo
+    profiles: [postgres]
+    ports:
+      - "127.0.0.1:${OPENPRISM_POSTGRES_PORT:-8081}:8080"
+    volumes: []
+    environment:
+      DEMO_DB: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:18-alpine
+    profiles: [postgres]
+    environment:
+      POSTGRES_DB: openprism
+      PGDATA: /var/lib/postgresql/demo
+      POSTGRES_USER: openprism
+      POSTGRES_PASSWORD: openprism-demo
+    volumes:
+      - demo-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "openprism", "-d", "openprism"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+volumes:
+  demo-sqlite:
+  demo-postgres:

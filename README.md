@@ -1,14 +1,34 @@
 <div align="center">
   <img src="assets/openprism.png" width="176" height="176" alt="OpenPrism logo, a blue and violet prism splitting a signal">
   <h1>OpenPrism</h1>
-  <p><strong>Local usage analytics for coding agents and agent development environments.</strong></p>
+  <p><strong>Local activity and usage analytics for coding agents and devices.</strong></p>
   <p>Discover local session logs from T3 Code and Orca, or read a log directly from your terminal.</p>
-  <p><a href="https://luworks.github.io/openprism/">Live network demo</a> · <a href="#quick-start">Quick start</a> · <a href="#t3-code-and-orca">T3 Code &amp; Orca</a> · <a href="#what-it-does">Capabilities</a> · <a href="#use-it-in-go">Go library</a> · <a href="#acknowledgments">Acknowledgments</a></p>
+  <p><a href="https://luworks.github.io/openprism/">Browser demo</a> · <a href="#docker-demo">Docker demo</a> · <a href="#quick-start">CLI quick start</a> · <a href="#t3-code-and-orca">T3 Code &amp; Orca</a> · <a href="#what-it-does">Capabilities</a> · <a href="#use-it-in-go">Go library</a> · <a href="#acknowledgments">Acknowledgments</a></p>
 </div>
 
 [![OpenPrism network demo showing synthetic devices, direct paths, and relayed traffic](assets/network-demo.png)](https://luworks.github.io/openprism/)
 
-The [interactive network demo](https://luworks.github.io/openprism/) uses synthetic topology and traffic. Select a device or connection to inspect its paths.
+## Docker demo
+
+With Docker Compose installed, run the demo from a fresh clone.
+
+```sh
+git clone https://github.com/luworks/openprism.git
+cd openprism
+docker compose up --build --wait
+```
+
+Open **http://localhost:8080**. Select a device in **Network**, search for `Atlas` or expand an event in **Activity**, and compare requests, tokens, and cache hits in **Agent usage**. The demo seeds a 16-device network mesh and 14 days of activity and agent usage for three of those devices. All examples are synthetic.
+
+SQLite runs in the Bun app container by default. To try the same demo with Postgres, run:
+
+```sh
+docker compose --profile postgres up --build --wait demo-postgres
+```
+
+Open **http://localhost:8081**. Compose starts Postgres on its internal network, and each backend persists its seed data in its own named volume. Set `OPENPRISM_PORT` or `OPENPRISM_POSTGRES_PORT` if a demo port is already in use. Stop the containers with `docker compose --profile postgres down`.
+
+The [browser demo](https://luworks.github.io/openprism/) shows the same examples without installing Docker. For local frontend development, run `cd web && bun install --frozen-lockfile && bun run dev`. To run the SQLite-backed build directly with Bun, run `bun run build:database && bun run serve` from `web/` and open **http://localhost:8080**.
 
 ## Why OpenPrism?
 
@@ -73,7 +93,7 @@ Import `github.com/luworks/openprism/usage` and call `ParseCodex`, `ParseClaude`
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the review step before pushing public commits. To run the network demo locally, open `web/` and run `bun install --frozen-lockfile` followed by `bun run dev`.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the review step before pushing public commits.
 
 ## Acknowledgments
 
