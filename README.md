@@ -3,8 +3,12 @@
   <h1>OpenPrism</h1>
   <p><strong>Local usage analytics for coding agents and agent development environments.</strong></p>
   <p>Discover local session logs from T3 Code and Orca, or read a log directly from your terminal.</p>
-  <p><a href="#quick-start">Quick start</a> · <a href="#t3-code-and-orca">T3 Code &amp; Orca</a> · <a href="#what-it-does">Capabilities</a> · <a href="#use-it-in-go">Go library</a> · <a href="#acknowledgments">Acknowledgments</a></p>
+  <p><a href="https://luworks.github.io/openprism/">Live network demo</a> · <a href="#quick-start">Quick start</a> · <a href="#t3-code-and-orca">T3 Code &amp; Orca</a> · <a href="#what-it-does">Capabilities</a> · <a href="#use-it-in-go">Go library</a> · <a href="#acknowledgments">Acknowledgments</a></p>
 </div>
+
+[![OpenPrism network demo showing synthetic devices, direct paths, and relayed traffic](assets/network-demo.png)](https://luworks.github.io/openprism/)
+
+The [interactive network demo](https://luworks.github.io/openprism/) uses synthetic topology and traffic. Select a device or connection to inspect its paths.
 
 ## Why OpenPrism?
 
@@ -69,7 +73,7 @@ Import `github.com/luworks/openprism/usage` and call `ParseCodex`, `ParseClaude`
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the review step before pushing public commits.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the review step before pushing public commits. To run the network demo locally, open `web/` and run `bun install --frozen-lockfile` followed by `bun run dev`.
 
 ## Acknowledgments
 
@@ -87,4 +91,4 @@ These projects informed OpenPrism and the tools we learned from while building i
 
 ## License
 
-OpenPrism is released under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES) for the bundled Zstandard dependency.
+OpenPrism is released under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES) for the Zstandard dependency and the [web demo notices](web/public/third-party-notices.txt) for its browser dependencies.
