@@ -29,6 +29,7 @@ PNG_HEADER = bytes.fromhex("89504e470d0a1a0a")
 PNG_CHUNKS = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"sRGB", b"gAMA", b"cHRM", b"pHYs"}
 APPROVED_IMAGES = {
     b"assets/network-demo.png": "a059a52a2e72cd0426238c6188dd5fedd1321483adae5c26dc1fe8411a87791c",
+    b"assets/openprism-github-qr.png": "a6a7fe16ecc218f1f3a3d36a6bd2e1973610aa9a772ac05716e4ba9c83f4aaca",
     b"assets/openprism.png": "e04435b4b8692b3c48f473b4f3de7c543490a6b300f3069e2a41b7815d0ccf54",
 }
 
