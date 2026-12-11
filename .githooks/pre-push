@@ -5,11 +5,11 @@ literals=$(git config --path --get openprism.blockedLiteralsFile || true)
 set --
 while read -r local_ref local_sha remote_ref remote_sha; do
     case "$local_sha" in
-        *[!0]*) set -- "$@" "$local_sha" ;;
+        *[!0]*) set -- "$@" --ref-name "$remote_ref" "$local_sha" ;;
     esac
 done
 [ "$#" -gt 0 ] || exit 0
 if [ -n "$literals" ]; then
-    set -- --literals-file "$literals" "$@"
+    exec python3 scripts/check-privacy.py --literals-file "$literals" "$@"
 fi
 exec python3 scripts/check-privacy.py "$@"

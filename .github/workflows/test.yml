@@ -9,14 +9,23 @@ permissions:
   contents: read
 
 jobs:
-  go:
+  privacy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - run: python3 scripts/check-privacy.py HEAD
+      - run: python3 scripts/test-privacy.py
+      - env:
+          REVIEW_REF: ${{ github.head_ref || github.ref_name }}
+        run: python3 scripts/check-privacy.py --ref-name "$REVIEW_REF" HEAD
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
