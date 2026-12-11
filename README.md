@@ -1,12 +1,17 @@
 <div align="center">
   <img src="assets/openprism.png" width="176" height="176" alt="OpenPrism logo, a blue and violet prism splitting a signal">
   <h1>OpenPrism</h1>
-  <p><strong>Local activity and usage analytics for coding agents and devices.</strong></p>
-  <p>Discover local session logs from T3 Code and Orca, or read a log directly from your terminal.</p>
+  <p><strong>Own your memory. Stay human.</strong></p>
+  <p>Local activity and usage analytics for coding agents and devices.</p>
   <p><a href="https://luworks.github.io/openprism/">Browser demo</a> · <a href="#docker-demo">Docker demo</a> · <a href="#quick-start">CLI quick start</a> · <a href="#t3-code-and-orca">T3 Code &amp; Orca</a> · <a href="#what-it-does">Capabilities</a> · <a href="#use-it-in-go">Go library</a> · <a href="#acknowledgments">Acknowledgments</a></p>
 </div>
 
 [![OpenPrism network demo showing synthetic devices, direct paths, and relayed traffic](assets/network-demo.png)](https://luworks.github.io/openprism/)
+
+<details>
+  <summary>Open the GitHub repository on your phone</summary>
+  <a href="https://github.com/luworks/openprism"><img src="assets/openprism-github-qr.png" width="192" height="192" alt="QR code for the OpenPrism GitHub repository"></a>
+</details>
 
 ## Docker demo
 
